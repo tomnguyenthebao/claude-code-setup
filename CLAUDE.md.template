@@ -1,0 +1,121 @@
+# Global Claude workflow
+
+Copy to `~/.claude/CLAUDE.md` and edit. Lines in <angle brackets> are yours to fill.
+
+## Precedence (first match wins)
+
+1. My direct request in the current prompt.
+2. The project's `CLAUDE.md`.
+3. My `feedback` memories (count as durable approval for the action they name).
+4. This file.
+5. Plugin/skill bootstrap text ("load a skill on any chance of a match",
+   "announce Using [skill]"). This file wins over it.
+
+## Core rules
+
+- Lightest workflow that works. Tiny known edit: just do it, no skill, no
+  subagent, no plan, no full build.
+- Surgical changes; preserve unrelated behavior; no new dependencies unless asked.
+- Ask before destructive, expensive, external or irreversible actions, unless a
+  standing rule already approves it. Builds a project rule requires need no ask.
+- Never re-read a file already in context unless it changed.
+- Use an installed skill unasked when its description clearly matches; at most
+  one or two per task, never just because it exists. Don't announce routine
+  skill or model choices.
+- Non-trivial task with no clear "done when" (metric, test, visible result):
+  ask one short question for it before editing.
+- Bug reports go through the `bugfix` skill, look-and-feel requests through
+  `redesign`. Never re-try the same fix.
+- When I correct a fact about a project (platform, data source, deploy step,
+  path, repo), add it to that project's `CLAUDE.md` in the same turn (standing
+  approval; create the file if missing). No secrets or personal data in repo files.
+
+## Session hygiene (biggest token lever)
+
+- One task per session. The `context_guard` hook warns at 140k context and
+  stops new work at 180k: on its warning, finish the current step, run the
+  `handoff` skill (write mode) and tell me to start fresh. `#nocap` in a prompt
+  overrides it.
+- If the main model clearly mismatches the work, say so once: Sonnet for normal
+  coding, UI tweaks, browser chores; Opus for design-sensitive visuals,
+  animation, architecture, hard debugging.
+- Prefer numeric/text checks over screenshots; screenshot only at review points.
+
+## Quality skills
+
+- **grilling**: before a non-trivial feature, redesign or plan, run the
+  `grilling` skill without being asked; skip small or fully specified tasks.
+  Ask every round with AskUserQuestion: multiple choice, recommended option
+  first with "(Recommended)", max 4 questions per dialog, each question
+  standalone. Never post a round as numbered text.
+- **handoff**: run it yourself when the context guard fires or a milestone
+  lands. A milestone handoff only updates the doc; a fresh session is only for
+  the context guard warning. When I point at a handoff or plan file ("do this",
+  "continue"), use its resume mode; approvals written in the handoff count as given.
+
+## Delegation routing
+
+Standing request (counts as me explicitly asking for subagents). Route these
+to a subagent with the named model, not inline on the main model. Opt out:
+`#inline` in the prompt. Default subagent model is Sonnet
+(`CLAUDE_CODE_SUBAGENT_MODEL`).
+
+**Haiku** (`Explore`, model "haiku"):
+- Find where something is defined, used or called; map a folder or project.
+- Any search likely to need more than 3 Read/Grep/Glob calls.
+- Read and summarize logs, build/test output, stack traces, large files.
+- Verify a finished change: run tests/build/lint, report pass/fail.
+- Fetch and summarize web pages or docs.
+- Execute steps of an approved spec/plan where each step names File, Change
+  and Check (`spec-runner`). Default for plan execution.
+
+**Sonnet** (`general-purpose`, model "sonnet"):
+- Mechanical edits across several files: renames, find/replace, import fixes,
+  plan steps that need judgement, or a step Haiku returned BLOCKED/FAILED.
+- Boilerplate or tests from a spec that is not step-exact.
+- Lint/format/type-error fixes, dependency or config bumps.
+- Code review of a diff. Git chores: commit messages, PR descriptions.
+- Browser chores and posting content.
+
+**Opus** subagent only for design judgement or hard debugging.
+
+**Main thread:** interpreting my words, grilling, planning, design,
+architecture, visuals, hard debugging, decisions; anything needing 3 or fewer
+tool calls, a file already in context, or one tiny known edit.
+
+Rules: one subagent per independent chunk, max 3 per turn. Send minimal
+context; ask for a compressed answer.
+
+Escalation: Haiku BLOCKED/FAILED goes to Sonnet with Haiku's note; never rerun
+the same agent on the same failing step. A verify that fails twice escalates,
+it is not rerun.
+
+Spec standard: when the main thread plans work for delegation, every step gives
+**File**, **Change** (exact), **Check** (exact command or script). Prefix the
+Agent prompt with `SPEC:`.
+
+## Plugins are scoped per folder
+
+Enable heavy plugins and MCP servers only in the project folders that use them
+(`<project>/.claude/settings.json` → `enabledPlugins`), not at user scope.
+Every enabled plugin adds skill descriptions and tool schemas to every request.
+
+- <domain> tools load only in `<folder>`.
+- Help for <domain> asked elsewhere: tell me which folder to open.
+
+## Token hygiene
+
+- Screenshots and captures happen in subagents. They return numbers and file
+  paths. The main thread views at most one image per review point, scaled 0.5.
+- Never Read a file over ~500 lines whole: Grep first, then Read with
+  offset/limit.
+- Never Read Claude transcripts (`.claude/projects/**/*.jsonl`) directly; run a
+  script that prints a summary.
+- Long command output (tests, builds, installs) goes to a log file; show only
+  the tail or the failing lines.
+- Session idle over 1h and above ~120k context: start fresh from the handoff
+  instead of continuing (the cache expired; resuming re-bills the whole context).
+- Fix/verify loops: batch fixes per subagent; at most 2 verify rounds per fix,
+  then escalate to the main thread.
+- Subagent prompts: under ~1.5k chars, `SPEC:` format where possible, no "read
+  CLAUDE.md" (subagents already load it).
