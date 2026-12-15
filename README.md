@@ -49,7 +49,7 @@ decided" moments. The correction rate is the number I care most about.
      subagents unless the prompt says `#opus-ok`, and stops any subagent past 40
      tool calls, 150k context or 2 screen captures, forcing a "done / left / next
      steps" report instead of a runaway loop.
-   - [delegation-guard](https://github.com/ntbduy2512/delegation-guard) (separate
+   - [delegation-guard](https://github.com/tomnguyenthebao/delegation-guard) (separate
      plugin) counts reads/edits on the main thread and denies them past a budget
      on big tasks until Claude delegates.
 3. **Skills for the loops that waste the most turns.**
@@ -74,7 +74,7 @@ decided" moments. The correction rate is the number I care most about.
 Needs Python 3 on `PATH`. Back up `~/.claude` first.
 
 ```bash
-git clone https://github.com/ntbduy2512/claude-code-setup
+git clone https://github.com/tomnguyenthebao/claude-code-setup
 cd claude-code-setup
 cp -r hooks skills agents tools ~/.claude/
 cp CLAUDE.md.template ~/.claude/CLAUDE.md        # then edit it
@@ -85,7 +85,7 @@ into `~/.claude/settings.json`. On Windows, use full paths to `python.exe` and
 the hook files if `~` does not expand in your shell.
 
 Optional:
-- `/plugin marketplace add ntbduy2512/delegation-guard` for enforced delegation.
+- `/plugin marketplace add tomnguyenthebao/delegation-guard` for enforced delegation.
 - Copy `scheduled-tasks/claude-weekly-metrics` into `~/.claude/scheduled-tasks/`
   for the weekly report.
 - Run `python tools/claude_metrics.py --days 7` once now to get your baseline.
@@ -96,11 +96,11 @@ All thresholds are environment variables: `CONTEXT_GUARD_SOFT`,
 
 ## Related
 
-- [claude-optimize](https://github.com/ntbduy2512/claude-optimize): a skill that
+- [claude-optimize](https://github.com/tomnguyenthebao/claude-optimize): a skill that
   audits a Claude Code setup for token use and proposes fixes.
-- [delegation-guard](https://github.com/ntbduy2512/delegation-guard): the
+- [delegation-guard](https://github.com/tomnguyenthebao/delegation-guard): the
   delegation enforcement plugin.
-- [roblox-combat-kit](https://github.com/ntbduy2512/roblox-combat-kit): the same
+- [roblox-combat-kit](https://github.com/tomnguyenthebao/roblox-combat-kit): the same
   approach applied to a Blender-to-Roblox animation pipeline.
 
 ## Credits
