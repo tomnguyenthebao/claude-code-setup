@@ -36,8 +36,8 @@ Template:
     ## Approvals already given
     - ...
 
-    ## Files and places
-    - ...
+    ## Code map (so the next session needs no Explore)
+    - `path:line` `symbol` - what it does, key fact (signature, data shape, caller)
 
     ## How to verify
     - commands / checks
@@ -48,6 +48,10 @@ Template:
     ## Suggested skills
     - ...
 
+The code map covers every file the Next steps touch, plus the test, build and
+preview commands. Take it from what this session already knows; do not explore
+again to fill it.
+
 Steps marked haiku must be exact enough for `spec-runner`/`studio-verify` with no other context; anything needing taste or visual judgement is sonnet or main.
 
 Then tell the owner in one line: the path, and to start a fresh session with
@@ -55,7 +59,9 @@ Then tell the owner in one line: the path, and to start a fresh session with
 
 ## Resume mode
 1. Read the handoff fully; read only the files it points to that the next step
-   needs.
+   needs. Use its code map: do not start an Explore agent to map code again. If
+   a line number is stale, Grep the symbol. Explore only for an area the map
+   does not cover, and ask only for the missing part.
 2. Check reality against it (git status / log, running app, Studio place).
    Report any drift in one line.
 3. Put the remaining steps in the task list. Approvals listed in the handoff
