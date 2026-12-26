@@ -20,6 +20,7 @@ If the owner passed arguments, tailor the doc to that next focus.
 Template:
 
     # <Topic> handoff - YYYY-MM-DD
+    Section: <Project> · <Topic>
     Goal: <one outcome>
     Done when: <observable check>
 
@@ -54,10 +55,17 @@ again to fill it.
 
 Steps marked haiku must be exact enough for `spec-runner`/`studio-verify` with no other context; anything needing taste or visual judgement is sonnet or main.
 
-Then tell the owner in one line: the path, and to start a fresh session with
+Also file the current session into that `Section:` the same way as Resume
+step 0. Then tell the owner in one line: the path, and to start a fresh session with
 `<path> continue`.
 
 ## Resume mode
+0. File this session in the sidebar, silently: take the handoff's `Section:`
+   line (no line: `<project folder name> · <Topic from the H1>`, and add the
+   line to the doc). Load `mcp__ccd_sidebar__create_section` and
+   `mcp__ccd_sidebar__move_sessions` via ToolSearch, call `create_section` with
+   that name (returns the existing id if it exists), then `move_sessions` with
+   `["self"]`. Skip without comment if the tools are unavailable.
 1. Read the handoff fully; read only the files it points to that the next step
    needs. Use its code map: do not start an Explore agent to map code again. If
    a line number is stale, Grep the symbol. Explore only for an area the map
@@ -70,7 +78,8 @@ Then tell the owner in one line: the path, and to start a fresh session with
 4. Work the Next steps, delegating per each step's **Model**: `haiku` steps go
    to `spec-runner` (or `studio-verify` for Studio checks), with a `SPEC:`
    prompt holding only that step's File/Change/Check; `sonnet` steps go to
-   general-purpose / cavecrew-builder. The main model does only `main` (or old
+   the project's own agent if one fits (`studio-builder`, `kiritsu-sweep`), else
+   general-purpose. The main model does only `main` (or old
    `opus`) steps and reviews subagent results. A step with no model: decide it
    in the task list before starting. Haiku BLOCKED/FAILED: send to Sonnet once.
 5. At the end, or when the context guard fires, update the same file (move

@@ -32,8 +32,8 @@ Copy to `~/.claude/CLAUDE.md` and edit. Lines in <angle brackets> are yours to f
 
 ## Session hygiene (biggest token lever)
 
-- One task per session. The `context_guard` hook warns at 140k context and
-  stops new work at 180k: on its warning, finish the current step, run the
+- One task per session. The `context_guard` hook warns at 180k context and
+  stops new work at 200k, also during long turns: on its warning, finish the current step, run the
   `handoff` skill (write mode) and tell me to start fresh. `#nocap` in a prompt
   overrides it.
 - If the main model clearly mismatches the work, say so once: Sonnet for normal
@@ -48,6 +48,8 @@ Copy to `~/.claude/CLAUDE.md` and edit. Lines in <angle brackets> are yours to f
   Ask every round with AskUserQuestion: multiple choice, recommended option
   first with "(Recommended)", max 4 questions per dialog, each question
   standalone. Never post a round as numbered text.
+- **redesign**: shows 3 different directions to pick from before building.
+- **release**: previews, runs checks, ships and confirms it is live.
 - **handoff**: run it yourself when the context guard fires or a milestone
   lands. A milestone handoff only updates the doc; a fresh session is only for
   the context guard warning. When I point at a handoff or plan file ("do this",
@@ -67,7 +69,8 @@ to a subagent with the named model, not inline on the main model. Opt out:
 - Verify a finished change: run tests/build/lint, report pass/fail.
 - Fetch and summarize web pages or docs.
 - Execute steps of an approved spec/plan where each step names File, Change
-  and Check (`spec-runner`). Default for plan execution.
+  and Check (`spec-runner`). Default for plan execution, every `SPEC:` prompt
+  and every test/build/lint run.
 
 **Sonnet** (`general-purpose`, model "sonnet"):
 - Mechanical edits across several files: renames, find/replace, import fixes,
@@ -77,14 +80,23 @@ to a subagent with the named model, not inline on the main model. Opt out:
 - Code review of a diff. Git chores: commit messages, PR descriptions.
 - Browser chores and posting content.
 
+**Project agents**: if a project defines its own agent (see `projects/` in this
+repo), use it instead of `general-purpose`; it already carries the project rules.
+
 **Opus** subagent only for design judgement or hard debugging.
+
+Planning a redesign, new feature or architecture: call `EnterPlanMode` first,
+unasked. Delegate the build after the plan is approved. `delegation_guard.py`
+enforces this: on major prompts, edits and builder agents are denied until a plan
+is approved. `#noplan` skips.
 
 **Main thread:** interpreting my words, grilling, planning, design,
 architecture, visuals, hard debugging, decisions; anything needing 3 or fewer
 tool calls, a file already in context, or one tiny known edit.
 
 Rules: one subagent per independent chunk, max 3 per turn. Send minimal
-context; ask for a compressed answer.
+context. Every prompt ends with: "Report max 2,000 characters: result,
+`path:line`, failures. No code dumps; write long output to a file and give its path."
 
 Escalation: Haiku BLOCKED/FAILED goes to Sonnet with Haiku's note; never rerun
 the same agent on the same failing step. A verify that fails twice escalates,

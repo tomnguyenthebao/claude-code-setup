@@ -10,6 +10,11 @@
             "type": "command",
             "command": "python ~/.claude/hooks/context_guard.py",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python ~/.claude/hooks/delegation_guard.py",
+            "timeout": 10
           }
         ]
       }
@@ -20,7 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python ~/.claude/hooks/subagent_budget.py",
+            "command": "python ~/.claude/hooks/guard.py",
             "timeout": 10
           }
         ]

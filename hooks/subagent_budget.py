@@ -1,23 +1,27 @@
 """PreToolUse hook: hard budget for subagents.
 
-Main thread: blocks Agent/Task calls that would run on Opus (model "opus" or
-subagent_type "fork", which inherits the main model) unless the prompt has
-#opus-ok (use it for look judgement only).
-
 Inside a subagent (hook input has agent_id): counts that agent's tool calls and
 captures and reads its context size from its transcript. Past a limit, every
 further tool call is denied so the agent must stop and report.
 
 Limits (env): SUBAGENT_MAX_CALLS=40, SUBAGENT_MAX_CTX=150000,
-SUBAGENT_MAX_CAPTURES=2. Prints nothing when a call is allowed. Fails open.
+SUBAGENT_MAX_CAPTURES=2 (a video counts once, at its start). Stopping Play or a
+recording is always allowed and never counted. Prints nothing when a call is allowed. Fails open.
 """
 import json, os, sys
 
 MAX_CALLS = int(os.environ.get("SUBAGENT_MAX_CALLS", "40"))
 MAX_CTX = int(os.environ.get("SUBAGENT_MAX_CTX", "150000"))
 MAX_CAPS = int(os.environ.get("SUBAGENT_MAX_CAPTURES", "2"))
-STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state")
+STATE = (os.environ.get("CLAUDE_HOOKS_STATE_DIR")
+         or os.path.join(os.path.dirname(os.path.abspath(__file__)), "state"))
 CAPTURE_TOOLS = ("video_capture", "screen_capture")
+
+
+def is_stop_call(tool, tin):
+    """Stopping Play or a video: cleanup, so never blocked or counted."""
+    return (tool.split("__")[-1] in ("video_capture", "start_stop_play")
+            and str(tin.get("is_start")).lower() == "false")
 
 
 def deny(reason):
@@ -56,22 +60,15 @@ def last_context(path):
     return 0
 
 
-def main():
-    data = json.load(sys.stdin)
+def main(data):
     tool = data.get("tool_name") or ""
     tin = data.get("tool_input") or {}
     agent_id = data.get("agent_id")
 
     if not agent_id:
-        if tool in ("Agent", "Task"):
-            model = str(tin.get("model") or "").lower()
-            fork = tin.get("subagent_type") == "fork"
-            if ("opus" in model or fork) and "#opus-ok" not in str(tin.get("prompt") or ""):
-                deny("subagent_budget: Opus subagents (model opus or a fork) are blocked. "
-                     "Builds go to Sonnet. For look judgement only, add #opus-ok to the prompt.")
         return
 
-    if "Handback" in tool:
+    if "Handback" in tool or is_stop_call(tool, tin):
         return
     os.makedirs(STATE, exist_ok=True)
     sp = os.path.join(STATE, f"subagent_{agent_id}.json")
@@ -96,7 +93,8 @@ def main():
     if reason:
         st["stopped"] = reason
         json.dump(st, open(sp, "w"))
-        deny(f"subagent_budget: {reason}. Stop now, make no more tool calls. "
+        deny(f"subagent_budget: {reason}. Stop now, make no more tool calls, except to stop "
+             "a Play or recording you started. "
              "Reply with: what is done, what is left, exact next steps for a fresh agent.")
 
     st["calls"] += 1
@@ -107,7 +105,7 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        main(json.load(sys.stdin))
     except SystemExit:
         raise
     except Exception:
